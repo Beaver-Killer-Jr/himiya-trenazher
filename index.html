@@ -87,6 +87,29 @@ let currentTopic = null;
 let currentList = [];
 let idx = 0, ok = 0, bad = 0, total = 0;
 
+async function applySettings() {
+  const { data } = await sb.from("settings").select("*").eq("id", 1).maybeSingle();
+  if (!data) return;
+  const titleEl = document.getElementById("title");
+  const subEl = document.getElementById("subtitle");
+  if (titleEl) titleEl.textContent = data.site_title || "Химия: тренажёр";
+  if (subEl) subEl.textContent = data.subtitle || "";
+  document.body.style.background = data.bg_color || "#f5f7fb";
+  document.querySelectorAll(".card").forEach(c => c.style.background = data.card_color || "#ffffff");
+  document.querySelectorAll(".check").forEach(b => b.style.background = data.accent_color || "#2f6fed");
+}
+
+async function checkBan() {
+  const { data: session } = await sb.auth.getSession();
+  if (!session?.user) return false;
+  const { data } = await sb.from("user_roles").select("banned").eq("user_id", session.user.id).maybeSingle();
+  if (data?.banned) {
+    document.body.innerHTML = "<div style='padding:40px;text-align:center;font-size:22px'>Ты забанен. Доступ закрыт.</div>";
+    return true;
+  }
+  return false;
+}
+
 async function loadData() {
   const { data: tps, error: e1 } = await sb.from("topics").select("*").order("id");
   const { data: qs, error: e2 } = await sb.from("questions").select("*").order("id");
@@ -224,7 +247,11 @@ function updateStats() {
 
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } }
 
-loadData();
+(async () => {
+  if (await checkBan()) return;
+  await applySettings();
+  await loadData();
+})();
 </script>
 </body>
 </html>
