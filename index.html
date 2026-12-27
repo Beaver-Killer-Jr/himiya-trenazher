@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Химия: тренажёр по темам</title>
+<title>Химия: тренажёр</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   * { box-sizing: border-box; }
   body { font-family: Segoe UI, Arial, sans-serif; background: #f5f7fb; color: #222; margin: 0; padding: 20px; }
@@ -35,19 +36,20 @@
   .bar { height: 8px; background: #e9eef9; border-radius: 99px; overflow: hidden; margin-top: 8px; }
   .bar > div { height: 100%; background: #2f6fed; width: 0%; transition: width .3s; }
   .hidden { display: none; }
+  .loading { text-align: center; padding: 40px; color: #666; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1 id="title">Химия: тренажёр</h1>
-  <div class="sub" id="subtitle">Выбери тему и решай задания</div>
+  <div class="sub" id="subtitle">Загрузка...</div>
 
-  <!-- МЕНЮ ТЕМ -->
-  <div id="menu" class="card">
+  <div id="loading" class="card loading">Загружаем темы и вопросы...</div>
+
+  <div id="menu" class="card hidden">
     <div class="menu-grid" id="menuGrid"></div>
   </div>
 
-  <!-- ЭКРАН ТЕМЫ -->
   <div id="quiz" class="hidden">
     <div class="card">
       <div class="topbar">
@@ -76,82 +78,51 @@
 </div>
 
 <script>
-const topics = {
-  electrolytes: {
-    name: "Электролиты и диссоциация",
-    desc: "Сильные/слабые, электролиты/неэлектролиты",
-    questions: [
-      {type:"mc", q:"Какой из электролитов сильный?", opts:["HCl","CH₃COOH","NH₄OH","H₂S"], ans:0, expl:"HCl — сильная кислота, диссоциирует полностью."},
-      {type:"mc", q:"Какой из электролитов слабый?", opts:["NaOH","K₂SO₄","CH₃COOH","NaCl"], ans:2, expl:"CH₃COOH — слабая кислота, диссоциирует частично."},
-      {type:"mc", q:"CO₂ — это...", opts:["электролит","неэлектролит","сильный электролит","соль"], ans:1, expl:"CO₂ — газ, в воде не диссоциирует как электролит."},
-      {type:"mc", q:"BaSO₄ — это...", opts:["сильный электролит","слабый электролит","неэлектролит","кислота"], ans:2, expl:"BaSO₄ нерастворим, практически не диссоциирует."},
-      {type:"text", q:"Напиши уравнение диссоциации KNO₃ (через ->):", ans:["KNO3 -> K+ + NO3-","KNO₃ → K⁺ + NO₃⁻"], expl:"KNO₃ → K⁺ + NO₃⁻"}
-    ]
-  },
-  ion: {
-    name: "Ионные уравнения",
-    desc: "Реакции обмена, сокращённые ионные",
-    questions: [
-      {type:"text", q:"Сокращённое ионное: BaCl₂ + Na₂SO₄ →", ans:["Ba2+ + SO42- -> BaSO4","Ba²⁺ + SO₄²⁻ → BaSO₄↓"], expl:"Ba²⁺ + SO₄²⁻ → BaSO₄↓"},
-      {type:"text", q:"Сокращённое ионное: H⁺ + OH⁻ → ?", ans:["H2O","H₂O"], expl:"H⁺ + OH⁻ → H₂O"},
-      {type:"text", q:"Сокращённое ионное: Ag⁺ + Cl⁻ → ?", ans:["AgCl","AgCl↓"], expl:"Ag⁺ + Cl⁻ → AgCl↓"},
-      {type:"text", q:"Сокращённое ионное: Cu²⁺ + 2OH⁻ → ?", ans:["Cu(OH)2","Cu(OH)₂"], expl:"Cu²⁺ + 2OH⁻ → Cu(OH)₂↓"},
-      {type:"text", q:"Сокращённое ионное для Na₂CO₃ + HCl:", ans:["CO32- + 2H+ -> H2O + CO2","CO₃²⁻ + 2H⁺ → H₂O + CO₂↑"], expl:"CO₃²⁻ + 2H⁺ → H₂O + CO₂↑"}
-    ]
-  },
-  hydrolysis: {
-    name: "Гидролиз солей",
-    desc: "Среда раствора, ионные уравнения",
-    questions: [
-      {type:"mc", q:"Среда раствора NaCl:", opts:["кислая","щелочная","нейтральная","зависит от концентрации"], ans:2, expl:"Соль сильного основания и сильной кислоты — гидролиза нет."},
-      {type:"mc", q:"Среда раствора NH₄Cl:", opts:["кислая","щелочная","нейтральная","зависит от температуры"], ans:0, expl:"Соль слабого основания и сильной кислоты — гидролиз по катиону."},
-      {type:"mc", q:"Среда раствора CH₃COONa:", opts:["кислая","щелочная","нейтральная","не зависит"], ans:1, expl:"Соль сильного основания и слабой кислоты — гидролиз по аниону."},
-      {type:"text", q:"Ионное уравнение гидролиза NH₄Cl:", ans:["NH4+ + H2O -> NH3*H2O + H+","NH₄⁺ + H₂O ⇄ NH₃·H₂O + H⁺"], expl:"NH₄⁺ + H₂O ⇄ NH₃·H₂O + H⁺"},
-      {type:"text", q:"Ионное уравнение гидролиза CH₃COONa:", ans:["CH3COO- + H2O -> CH3COOH + OH-","CH₃COO⁻ + H₂O ⇄ CH₃COOH + OH⁻"], expl:"CH₃COO⁻ + H₂O ⇄ CH₃COOH + OH⁻"},
-      {type:"text", q:"Ионное уравнение гидролиза Na₂CO₃ (1 ступень):", ans:["CO32- + H2O -> HCO3- + OH-","CO₃²⁻ + H₂O ⇄ HCO₃⁻ + OH⁻"], expl:"CO₃²⁻ + H₂O ⇄ HCO₃⁻ + OH⁻"}
-    ]
-  },
-  ovr: {
-    name: "ОВР",
-    desc: "Электронный баланс, окислитель/восстановитель",
-    questions: [
-      {type:"mc", q:"В реакции H₂S + HNO₃ → S + NO + H₂O окислитель:", opts:["H₂S","S","HNO₃","NO"], ans:2, expl:"N⁺⁵ принимает электроны — окислитель."},
-      {type:"text", q:"Коэффициенты: KMnO₄ + HCl → KCl + MnCl₂ + Cl₂ + H₂O (через пробел)", ans:["2 16 2 2 5 8"], expl:"2KMnO₄ + 16HCl → 2KCl + 2MnCl₂ + 5Cl₂ + 8H₂O"},
-      {type:"text", q:"Коэффициенты: K₂Cr₂O₇ + HCl → KCl + CrCl₃ + Cl₂ + H₂O (через пробел)", ans:["1 14 2 2 3 7","14 2 2 3 7"], expl:"K₂Cr₂O₇ + 14HCl → 2KCl + 2CrCl₃ + 3Cl₂ + 7H₂O"},
-      {type:"text", q:"Коэффициенты: H₂S + HNO₃ → S + NO + H₂O (через пробел)", ans:["3 2 3 2 4"], expl:"3H₂S + 2HNO₃ → 3S + 2NO + 4H₂O"},
-      {type:"text", q:"Коэффициенты: Fe + HNO₃(разб.) → Fe(NO₃)₃ + NO + H₂O (через пробел)", ans:["1 4 1 1 2"], expl:"Fe + 4HNO₃ → Fe(NO₃)₃ + NO + 2H₂O"}
-    ]
-  },
-  electrolysis: {
-    name: "Электролиз",
-    desc: "Катод, анод, расплавы и растворы, закон Фарадея",
-    questions: [
-      {type:"mc", q:"На катоде при электролизе расплава NaCl:", opts:["Na⁰","Cl₂⁰","H₂⁰","O₂⁰"], ans:0, expl:"Na⁺ + e⁻ → Na⁰."},
-      {type:"mc", q:"На аноде при электролизе расплава NaCl:", opts:["Na⁰","Cl₂⁰","H₂⁰","O₂⁰"], ans:1, expl:"2Cl⁻ − 2e⁻ → Cl₂⁰."},
-      {type:"text", q:"Суммарное уравнение электролиза раствора CuSO₄: 2CuSO₄ + 2H₂O → ?", ans:["2Cu + O2 + 2H2SO4","2Cu + O₂ + 2H₂SO₄"], expl:"2CuSO₄ + 2H₂O → 2Cu + O₂ + 2H₂SO₄"},
-      {type:"text", q:"Сколько меди выделится (г) при токе 2 А за 30 мин (M=64, F=96500)?", ans:["1.19","1,19","1.192","1,192"], expl:"m = I·t·M/(n·F) = 2·1800·64/(2·96500) ≈ 1,19 г"}
-    ]
-  },
-  ph: {
-    name: "pH растворов",
-    desc: "Сильные и слабые кислоты/основания",
-    questions: [
-      {type:"text", q:"pH 0,01 М HCl (сильная кислота):", ans:["2"], expl:"[H⁺]=0,01=10⁻², pH=2"},
-      {type:"text", q:"pH 0,01 М NaOH (сильное основание):", ans:["12"], expl:"[OH⁻]=10⁻², pOH=2, pH=14−2=12"},
-      {type:"text", q:"pH 0,1 М CH₃COOH (Ka=1,8·10⁻⁵, слабая):", ans:["2.87","2,87","2.9","2,9"], expl:"[H⁺]=√(Ka·C)≈1,34·10⁻³, pH≈2,87"},
-      {type:"text", q:"pH 0,1 М NH₄OH (Kb=1,8·10⁻⁵, слабое основание):", ans:["11.13","11,13","11.1","11,1"], expl:"[OH⁻]=√(Kb·C)≈1,34·10⁻³, pOH≈2,87, pH≈11,13"}
-    ]
-  }
-};
+const SUPABASE_URL = "https://vfyskfopphjqtpaesffc.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_qFDmpSZc6tA_wV1L89kJVg_8_Dg4OhE";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
+let topics = {};
 let currentTopic = null;
 let currentList = [];
 let idx = 0, ok = 0, bad = 0, total = 0;
 
-function renderMenu(){
+async function loadData() {
+  const { data: tps, error: e1 } = await sb.from("topics").select("*").order("id");
+  const { data: qs, error: e2 } = await sb.from("questions").select("*").order("id");
+  if (e1 || e2) {
+    document.getElementById("loading").textContent = "Ошибка загрузки: " + (e1?.message || e2?.message);
+    return;
+  }
+  topics = {};
+  for (const t of tps) topics[t.id] = { name: t.name, desc: t.description || "", questions: [] };
+  for (const q of qs) {
+    if (topics[q.topic_id]) {
+      topics[q.topic_id].questions.push({
+        type: q.type,
+        q: q.question,
+        opts: q.options || [],
+        ans: q.answer,
+        expl: q.explanation || ""
+      });
+    }
+  }
+  document.getElementById("loading").classList.add("hidden");
+  document.getElementById("subtitle").textContent = "Выбери тему и решай задания";
+  renderMenu();
+}
+
+function renderMenu() {
   const grid = document.getElementById("menuGrid");
   grid.innerHTML = "";
-  for(const key in topics){
+  const keys = Object.keys(topics);
+  if (keys.length === 0) {
+    document.getElementById("menu").classList.remove("hidden");
+    grid.innerHTML = "<p>Пока нет тем. Зайди в админку и добавь.</p>";
+    return;
+  }
+  document.getElementById("menu").classList.remove("hidden");
+  for (const key of keys) {
     const t = topics[key];
     const btn = document.createElement("button");
     btn.className = "topic-btn";
@@ -161,7 +132,7 @@ function renderMenu(){
   }
 }
 
-function openTopic(key){
+function openTopic(key) {
   currentTopic = key;
   currentList = topics[key].questions.slice();
   shuffle(currentList);
@@ -174,22 +145,22 @@ function openTopic(key){
   updateStats();
 }
 
-function backToMenu(){
+function backToMenu() {
   document.getElementById("quiz").classList.add("hidden");
   document.getElementById("menu").classList.remove("hidden");
   document.getElementById("title").textContent = "Химия: тренажёр";
   document.getElementById("subtitle").textContent = "Выбери тему и решай задания";
 }
 
-function renderQuestion(){
+function renderQuestion() {
   const q = currentList[idx];
   document.getElementById("qtext").textContent = q.q;
   document.getElementById("res").textContent = "";
   document.getElementById("expl").textContent = "";
   const area = document.getElementById("answerArea");
-  if(q.type === "mc"){
+  if (q.type === "mc") {
     let html = '<div class="opts">';
-    q.opts.forEach((o,i)=>{ html += `<label><input type="radio" name="opt" value="${i}"> ${o}</label>`; });
+    q.opts.forEach((o, i) => { html += `<label><input type="radio" name="opt" value="${i}"> ${o}</label>`; });
     html += '</div>';
     area.innerHTML = html;
   } else {
@@ -197,21 +168,21 @@ function renderQuestion(){
   }
 }
 
-function normalize(s){
+function normalize(s) {
   return s.toLowerCase()
-    .replace(/\s+/g," ")
-    .replace(/₂/g,"2").replace(/₃/g,"3").replace(/₄/g,"4").replace(/₅/g,"5").replace(/₆/g,"6")
-    .replace(/⁺/g,"+").replace(/⁻/g,"-").replace(/²/g,"2").replace(/↓/g,"").replace(/↑/g,"")
-    .replace(/⇄|↔|<=>/g,"->").replace(/·/g,"*").replace(/→/g,"->")
+    .replace(/\s+/g, " ")
+    .replace(/₂/g, "2").replace(/₃/g, "3").replace(/₄/g, "4").replace(/₅/g, "5").replace(/₆/g, "6")
+    .replace(/⁺/g, "+").replace(/⁻/g, "-").replace(/²/g, "2").replace(/↓/g, "").replace(/↑/g, "")
+    .replace(/⇄|↔|<=>/g, "->").replace(/·/g, "*").replace(/→/g, "->")
     .trim();
 }
 
-function checkAnswer(){
+async function checkAnswer() {
   const q = currentList[idx];
   let user = "";
-  if(q.type === "mc"){
+  if (q.type === "mc") {
     const sel = document.querySelector('input[name="opt"]:checked');
-    if(!sel){ document.getElementById("res").textContent = "Выбери вариант."; return; }
+    if (!sel) { document.getElementById("res").textContent = "Выбери вариант."; return; }
     user = sel.value;
   } else {
     user = document.getElementById("textAns").value;
@@ -219,41 +190,41 @@ function checkAnswer(){
   const res = document.getElementById("res");
   const expl = document.getElementById("expl");
   let correct = false;
-  if(q.type === "mc"){ correct = (Number(user) === q.ans); }
+  if (q.type === "mc") { correct = (Number(user) === q.ans); }
   else {
     const u = normalize(user);
-    correct = q.ans.some(a => normalize(a) === u);
+    correct = Array.isArray(q.ans) ? q.ans.some(a => normalize(a) === u) : normalize(q.ans) === u;
   }
   total++;
-  if(correct){ ok++; res.textContent = "Верно!"; res.className = "res ok"; }
+  if (correct) { ok++; res.textContent = "Верно!"; res.className = "res ok"; }
   else { bad++; res.textContent = "Неверно."; res.className = "res bad"; }
   expl.textContent = q.expl || "";
   updateStats();
 }
 
-function showAnswer(){
+function showAnswer() {
   const q = currentList[idx];
   const expl = document.getElementById("expl");
-  if(q.type === "mc"){ expl.textContent = "Правильный ответ: " + q.opts[q.ans] + ". " + (q.expl||""); }
-  else { expl.textContent = "Правильный ответ: " + q.ans[0] + ". " + (q.expl||""); }
+  if (q.type === "mc") { expl.textContent = "Правильный ответ: " + q.opts[q.ans] + ". " + (q.expl || ""); }
+  else { expl.textContent = "Правильный ответ: " + (Array.isArray(q.ans) ? q.ans[0] : q.ans) + ". " + (q.expl || ""); }
 }
 
-function nextQuestion(){
+function nextQuestion() {
   idx = (idx + 1) % currentList.length;
   renderQuestion();
 }
 
-function updateStats(){
+function updateStats() {
   document.getElementById("okCount").textContent = ok;
   document.getElementById("badCount").textContent = bad;
   document.getElementById("totalCount").textContent = total;
-  const pct = total ? Math.round(ok/total*100) : 0;
+  const pct = total ? Math.round(ok / total * 100) : 0;
   document.getElementById("bar").style.width = pct + "%";
 }
 
-function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } }
 
-renderMenu();
+loadData();
 </script>
 </body>
 </html>
