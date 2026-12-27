@@ -10,6 +10,7 @@
   body { font-family: Segoe UI, Arial, sans-serif; background: #f5f7fb; color: #222; margin: 0; padding: 20px; }
   .wrap { max-width: 760px; margin: 0 auto; }
   h1 { font-size: 24px; margin: 0 0 6px; }
+  h2 { font-size: 18px; margin: 0 0 10px; }
   .sub { color: #666; margin-bottom: 18px; }
   .card { background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); margin-bottom: 16px; }
   .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
@@ -22,7 +23,7 @@
   .q { font-size: 17px; font-weight: 600; margin-bottom: 12px; }
   .opts label { display: block; padding: 9px 11px; border: 1px solid #dde3ee; border-radius: 10px; margin-bottom: 8px; cursor: pointer; }
   .opts label:hover { background: #f0f6ff; }
-  input[type="text"] { width: 100%; padding: 10px; border: 1px solid #dde3ee; border-radius: 10px; font-size: 15px; }
+  input[type="text"], input[type="email"], input[type="password"] { width: 100%; padding: 10px; border: 1px solid #dde3ee; border-radius: 10px; font-size: 15px; }
   .btns { margin-top: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
   button.main { border: none; border-radius: 10px; padding: 10px 14px; font-size: 14px; cursor: pointer; }
   .check { background: #2f6fed; color: #fff; }
@@ -37,12 +38,33 @@
   .bar > div { height: 100%; background: #2f6fed; width: 0%; transition: width .3s; }
   .hidden { display: none; }
   .loading { text-align: center; padding: 40px; color: #666; }
+  .auth-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .auth-row > div { flex: 1; min-width: 180px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1 id="title">Химия: тренажёр</h1>
   <div class="sub" id="subtitle">Загрузка...</div>
+
+  <div id="authCard" class="card">
+    <h2>Вход / Регистрация</h2>
+    <div class="auth-row">
+      <div>
+        <label>Email</label>
+        <input type="email" id="authEmail" placeholder="твой email">
+      </div>
+      <div>
+        <label>Пароль</label>
+        <input type="password" id="authPassword" placeholder="пароль">
+      </div>
+    </div>
+    <div class="btns">
+      <button class="main check" onclick="doLogin()">Войти</button>
+      <button class="main show" onclick="doSignup()">Зарегистрироваться</button>
+    </div>
+    <div id="authMsg" class="res"></div>
+  </div>
 
   <div id="loading" class="card loading">Загружаем темы и вопросы...</div>
 
@@ -246,6 +268,24 @@ function updateStats() {
 }
 
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } }
+
+async function doLogin() {
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+  const { error } = await sb.auth.signInWithPassword({ email, password });
+  const msg = document.getElementById("authMsg");
+  if (error) { msg.textContent = "Ошибка: " + error.message; msg.className = "res bad"; }
+  else { msg.textContent = "Вошёл!"; msg.className = "res ok"; }
+}
+
+async function doSignup() {
+  const email = document.getElementById("authEmail").value.trim();
+  const password = document.getElementById("authPassword").value;
+  const { error } = await sb.auth.signUp({ email, password });
+  const msg = document.getElementById("authMsg");
+  if (error) { msg.textContent = "Ошибка: " + error.message; msg.className = "res bad"; }
+  else { msg.textContent = "Зарегистрирован! Теперь войди."; msg.className = "res ok"; }
+}
 
 (async () => {
   if (await checkBan()) return;
