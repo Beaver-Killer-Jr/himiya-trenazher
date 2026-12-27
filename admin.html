@@ -8,9 +8,12 @@
 <style>
   * { box-sizing: border-box; }
   body { font-family: Segoe UI, Arial, sans-serif; background: #f5f7fb; color: #222; margin: 0; padding: 20px; }
-  .wrap { max-width: 760px; margin: 0 auto; }
+  .wrap { max-width: 860px; margin: 0 auto; }
   h1 { font-size: 22px; margin: 0 0 16px; }
   .card { background: #fff; border-radius: 14px; padding: 20px; box-shadow: 0 4px 16px rgba(0,0,0,0.06); margin-bottom: 16px; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .tab { padding: 8px 14px; border-radius: 10px; border: 1px solid #dbe7fb; background: #f0f6ff; color: #1f4fa8; cursor: pointer; font-size: 14px; }
+  .tab.active { background: #2f6fed; color: #fff; border-color: #2f6fed; }
   label { display: block; font-size: 13px; color: #555; margin: 10px 0 4px; }
   input, select, textarea { width: 100%; padding: 10px; border: 1px solid #dde3ee; border-radius: 10px; font-size: 15px; font-family: inherit; }
   textarea { min-height: 70px; }
@@ -18,13 +21,14 @@
   button.secondary { background: #e9eef9; color: #2f6fed; }
   button.danger { background: #e74c3c; color: #fff; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; }
-  .row > div { flex: 1; min-width: 140px; }
+  .row > div { flex: 1; min-width: 160px; }
   .hidden { display: none; }
   .msg { margin-top: 10px; font-weight: 600; }
   .ok { color: #1f8a5b; }
   .bad { color: #c0392b; }
   .list-item { border-bottom: 1px solid #eee; padding: 8px 0; font-size: 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .list-item button { margin: 0; padding: 6px 10px; font-size: 12px; }
+  input[type="color"] { width: 60px; height: 40px; padding: 2px; }
 </style>
 </head>
 <body>
@@ -43,48 +47,88 @@
   <div id="adminPanel" class="hidden">
     <div class="card">
       <button class="secondary" onclick="logout()">Выйти</button>
+      <span id="userInfo" style="margin-left:10px;color:#666;font-size:14px;"></span>
     </div>
 
-    <div class="card">
-      <h2>Добавить тему</h2>
-      <label>Название</label>
-      <input id="topicName" placeholder="Например: ОВР">
-      <label>Описание</label>
-      <input id="topicDesc" placeholder="Краткое описание">
-      <button onclick="addTopic()">Создать тему</button>
-      <div id="topicMsg" class="msg"></div>
+    <div class="tabs">
+      <button class="tab active" data-tab="topics" onclick="switchTab('topics')">Темы</button>
+      <button class="tab" data-tab="questions" onclick="switchTab('questions')">Вопросы</button>
+      <button class="tab" data-tab="design" onclick="switchTab('design')">Дизайн</button>
+      <button class="tab" data-tab="users" onclick="switchTab('users')">Пользователи</button>
     </div>
 
-    <div class="card">
-      <h2>Добавить вопрос</h2>
-      <label>Тема</label>
-      <select id="qTopic"></select>
-      <label>Тип</label>
-      <select id="qType" onchange="toggleType()">
-        <option value="mc">Тест (варианты)</option>
-        <option value="text">Ввод текста</option>
-      </select>
-      <label>Вопрос</label>
-      <textarea id="qText"></textarea>
-      <div id="mcBlock">
-        <label>Варианты (через запятую)</label>
-        <input id="qOpts" placeholder="HCl, CH3COOH, NH4OH, H2S">
-        <label>Номер правильного варианта (с 0)</label>
-        <input id="qAnsMc" type="number" value="0">
+    <div id="tab-topics">
+      <div class="card">
+        <h2>Добавить тему</h2>
+        <label>Название</label>
+        <input id="topicName" placeholder="Например: ОВР">
+        <label>Описание</label>
+        <input id="topicDesc" placeholder="Краткое описание">
+        <button onclick="addTopic()">Создать тему</button>
+        <div id="topicMsg" class="msg"></div>
       </div>
-      <div id="textBlock" class="hidden">
-        <label>Правильные ответы (через |)</label>
-        <input id="qAnsText" placeholder="H2O|H₂O">
+      <div class="card">
+        <h2>Список тем</h2>
+        <div id="topicList"></div>
       </div>
-      <label>Пояснение</label>
-      <textarea id="qExpl"></textarea>
-      <button onclick="addQuestion()">Добавить вопрос</button>
-      <div id="qMsg" class="msg"></div>
     </div>
 
-    <div class="card">
-      <h2>Список вопросов</h2>
-      <div id="qList"></div>
+    <div id="tab-questions" class="hidden">
+      <div class="card">
+        <h2>Добавить вопрос</h2>
+        <label>Тема</label>
+        <select id="qTopic"></select>
+        <label>Тип</label>
+        <select id="qType" onchange="toggleType()">
+          <option value="mc">Тест (варианты)</option>
+          <option value="text">Ввод текста</option>
+        </select>
+        <label>Вопрос</label>
+        <textarea id="qText"></textarea>
+        <div id="mcBlock">
+          <label>Варианты (через запятую)</label>
+          <input id="qOpts" placeholder="HCl, CH3COOH, NH4OH, H2S">
+          <label>Номер правильного варианта (с 0)</label>
+          <input id="qAnsMc" type="number" value="0">
+        </div>
+        <div id="textBlock" class="hidden">
+          <label>Правильные ответы (через |)</label>
+          <input id="qAnsText" placeholder="H2O|H₂O">
+        </div>
+        <label>Пояснение</label>
+        <textarea id="qExpl"></textarea>
+        <button onclick="addQuestion()">Добавить вопрос</button>
+        <div id="qMsg" class="msg"></div>
+      </div>
+      <div class="card">
+        <h2>Список вопросов</h2>
+        <div id="qList"></div>
+      </div>
+    </div>
+
+    <div id="tab-design" class="hidden">
+      <div class="card">
+        <h2>Настройки дизайна</h2>
+        <label>Заголовок сайта</label>
+        <input id="siteTitle">
+        <label>Подзаголовок</label>
+        <input id="subtitle">
+        <label>Цвет фона</label>
+        <input type="color" id="bgColor">
+        <label>Цвет карточек</label>
+        <input type="color" id="cardColor">
+        <label>Акцентный цвет</label>
+        <input type="color" id="accentColor">
+        <button onclick="saveSettings()">Сохранить</button>
+        <div id="settingsMsg" class="msg"></div>
+      </div>
+    </div>
+
+    <div id="tab-users" class="hidden">
+      <div class="card">
+        <h2>Пользователи</h2>
+        <div id="userList"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -95,19 +139,34 @@ const SUPABASE_ANON_KEY = "sb_publishable_qFDmpSZc6tA_wV1L89kJVg_8_Dg4OhE";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
 let topics = [];
+let myRole = null;
 
 async function checkSession() {
   const { data } = await sb.auth.getSession();
-  if (data.session) showAdmin();
+  if (data.session) await checkRoleAndShow(data.session.user);
+}
+
+async function checkRoleAndShow(user) {
+  const { data } = await sb.from("user_roles").select("role").eq("user_id", user.id).maybeSingle();
+  if (!data || !["admin","owner"].includes(data.role)) {
+    document.getElementById("loginMsg").textContent = "Доступ только для админов.";
+    document.getElementById("loginMsg").className = "msg bad";
+    return;
+  }
+  myRole = data.role;
+  document.getElementById("loginCard").classList.add("hidden");
+  document.getElementById("adminPanel").classList.remove("hidden");
+  document.getElementById("userInfo").textContent = user.email + " (" + myRole + ")";
+  await loadAll();
 }
 
 async function login() {
   const email = document.getElementById("email").value.trim();
   const password = document.getElementById("password").value;
-  const { error } = await sb.auth.signInWithPassword({ email, password });
+  const { data, error } = await sb.auth.signInWithPassword({ email, password });
   const msg = document.getElementById("loginMsg");
-  if (error) { msg.textContent = "Ошибка: " + error.message; msg.className = "msg bad"; }
-  else { msg.textContent = ""; showAdmin(); }
+  if (error) { msg.textContent = "Ошибка: " + error.message; msg.className = "msg bad"; return; }
+  await checkRoleAndShow(data.user);
 }
 
 async function logout() {
@@ -116,10 +175,18 @@ async function logout() {
   document.getElementById("loginCard").classList.remove("hidden");
 }
 
-function showAdmin() {
-  document.getElementById("loginCard").classList.add("hidden");
-  document.getElementById("adminPanel").classList.remove("hidden");
-  loadTopics();
+function switchTab(name) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.toggle("active", t.dataset.tab === name));
+  ["topics","questions","design","users"].forEach(n => {
+    document.getElementById("tab-" + n).classList.toggle("hidden", n !== name);
+  });
+}
+
+async function loadAll() {
+  await loadTopics();
+  await loadQuestions();
+  await loadSettings();
+  await loadUsers();
 }
 
 async function loadTopics() {
@@ -133,7 +200,31 @@ async function loadTopics() {
     opt.textContent = t.name;
     sel.appendChild(opt);
   });
-  loadQuestions();
+  const list = document.getElementById("topicList");
+  list.innerHTML = "";
+  topics.forEach(t => {
+    const div = document.createElement("div");
+    div.className = "list-item";
+    div.innerHTML = `<span>${t.name}</span><button class="danger" onclick="deleteTopic(${t.id})">Удалить</button>`;
+    list.appendChild(div);
+  });
+}
+
+async function deleteTopic(id) {
+  if (!confirm("Удалить тему и все её вопросы?")) return;
+  await sb.from("questions").delete().eq("topic_id", id);
+  await sb.from("topics").delete().eq("id", id);
+  await loadTopics();
+}
+
+async function addTopic() {
+  const name = document.getElementById("topicName").value.trim();
+  const description = document.getElementById("topicDesc").value.trim();
+  const msg = document.getElementById("topicMsg");
+  if (!name) { msg.textContent = "Введи название."; msg.className = "msg bad"; return; }
+  const { error } = await sb.from("topics").insert({ name, description });
+  if (error) { msg.textContent = "Ошибка: " + error.message; msg.className = "msg bad"; }
+  else { msg.textContent = "Тема добавлена!"; msg.className = "msg ok"; document.getElementById("topicName").value = ""; document.getElementById("topicDesc").value = ""; await loadTopics(); }
 }
 
 async function loadQuestions() {
@@ -152,19 +243,8 @@ async function loadQuestions() {
 
 async function deleteQuestion(id) {
   if (!confirm("Удалить вопрос?")) return;
-  const { error } = await sb.from("questions").delete().eq("id", id);
-  if (error) alert("Ошибка: " + error.message);
-  else loadQuestions();
-}
-
-async function addTopic() {
-  const name = document.getElementById("topicName").value.trim();
-  const description = document.getElementById("topicDesc").value.trim();
-  const msg = document.getElementById("topicMsg");
-  if (!name) { msg.textContent = "Введи название."; msg.className = "msg bad"; return; }
-  const { error } = await sb.from("topics").insert({ name, description });
-  if (error) { msg.textContent = "Ошибка: " + error.message; msg.className = "msg bad"; }
-  else { msg.textContent = "Тема добавлена!"; msg.className = "msg ok"; document.getElementById("topicName").value = ""; document.getElementById("topicDesc").value = ""; loadTopics(); }
+  await sb.from("questions").delete().eq("id", id);
+  await loadQuestions();
 }
 
 function toggleType() {
@@ -191,7 +271,63 @@ async function addQuestion() {
   }
   const { error } = await sb.from("questions").insert({ topic_id, type, question, options, answer, explanation });
   if (error) { msg.textContent = "Ошибка: " + error.message; msg.className = "msg bad"; }
-  else { msg.textContent = "Вопрос добавлен!"; msg.className = "msg ok"; document.getElementById("qText").value = ""; document.getElementById("qOpts").value = ""; document.getElementById("qAnsText").value = ""; document.getElementById("qExpl").value = ""; loadQuestions(); }
+  else { msg.textContent = "Вопрос добавлен!"; msg.className = "msg ok"; document.getElementById("qText").value = ""; document.getElementById("qOpts").value = ""; document.getElementById("qAnsText").value = ""; document.getElementById("qExpl").value = ""; await loadQuestions(); }
+}
+
+async function loadSettings() {
+  const { data } = await sb.from("settings").select("*").eq("id", 1).maybeSingle();
+  if (!data) return;
+  document.getElementById("siteTitle").value = data.site_title || "";
+  document.getElementById("subtitle").value = data.subtitle || "";
+  document.getElementById("bgColor").value = data.bg_color || "#f5f7fb";
+  document.getElementById("cardColor").value = data.card_color || "#ffffff";
+  document.getElementById("accentColor").value = data.accent_color || "#2f6fed";
+}
+
+async function saveSettings() {
+  const msg = document.getElementById("settingsMsg");
+  const patch = {
+    site_title: document.getElementById("siteTitle").value.trim(),
+    subtitle: document.getElementById("subtitle").value.trim(),
+    bg_color: document.getElementById("bgColor").value,
+    card_color: document.getElementById("cardColor").value,
+    accent_color: document.getElementById("accentColor").value,
+    updated_at: new Date().toISOString()
+  };
+  const { error } = await sb.from("settings").update(patch).eq("id", 1);
+  if (error) { msg.textContent = "Ошибка: " + error.message; msg.className = "msg bad"; }
+  else { msg.textContent = "Настройки сохранены!"; msg.className = "msg ok"; }
+}
+
+async function loadUsers() {
+  const { data: roles } = await sb.from("user_roles").select("user_id, role, banned");
+  const list = document.getElementById("userList");
+  list.innerHTML = "";
+  if (!roles || roles.length === 0) { list.textContent = "Пока нет пользователей."; return; }
+  for (const r of roles) {
+    const email = r.user_id ? (await sb.auth.admin?.getUserById?.(r.user_id))?.data?.user?.email : "";
+    const div = document.createElement("div");
+    div.className = "list-item";
+    div.innerHTML = `
+      <span>${email || r.user_id} — ${r.role}${r.banned ? " (забанен)" : ""}</span>
+      <span>
+        ${r.role !== "owner" ? `<button class="secondary" onclick="setRole('${r.user_id}','${r.role === 'admin' ? 'user' : 'admin'}')">${r.role === 'admin' ? 'Снять админа' : 'Сделать админом'}</button>` : ""}
+        ${r.role !== "owner" ? `<button class="danger" onclick="toggleBan('${r.user_id}',${!r.banned})">${r.banned ? "Разбанить" : "Забанить"}</button>` : ""}
+      </span>`;
+    list.appendChild(div);
+  }
+}
+
+async function setRole(userId, role) {
+  const { error } = await sb.from("user_roles").update({ role }).eq("user_id", userId);
+  if (error) alert("Ошибка: " + error.message);
+  else loadUsers();
+}
+
+async function toggleBan(userId, banned) {
+  const { error } = await sb.from("user_roles").update({ banned }).eq("user_id", userId);
+  if (error) alert("Ошибка: " + error.message);
+  else loadUsers();
 }
 
 checkSession();
